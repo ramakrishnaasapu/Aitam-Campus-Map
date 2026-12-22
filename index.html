@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AITAM · Quanta Campus Guide</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+Devanagari:wght@400;500;600&family=Noto+Sans+Telugu:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="page-shell">
+    <!-- Minimal Top Bar -->
+    <header class="header">
+      <div class="brand">
+        <span class="brand-badge">AITAM</span>
+        <span class="brand-sub">Campus Visitor Guide</span>
+      </div>
+      <div class="header-right">
+        <span id="detectedLangBadge" class="lang-pill">Auto: EN / తె / हिं</span>
+      </div>
+    </header>
+
+    <!-- Main Minimal Workspace -->
+    <main class="main-grid">
+      <!-- Left / Primary Column: Search + Quanta Mic + Active Result -->
+      <section class="primary-col">
+        <div class="search-box">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="M20 20l-3.5-3.5"></path>
+          </svg>
+          <input
+            id="searchInput"
+            type="search"
+            placeholder="Search Principal, Director, HOD, faculty, or subject..."
+            autocomplete="off"
+            aria-label="Search faculty or subject at AITAM"
+          />
+        </div>
+
+        <!-- Quanta Voice Assistant -->
+        <div class="assistant-card">
+          <div class="assistant-top">
+            <button id="micBtn" class="mic-orb" aria-label="Toggle Quanta Microphone">
+              <span class="orb-ring"></span>
+              <svg class="mic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <rect x="9" y="3" width="6" height="11" rx="3"></rect>
+                <path d="M5 11a7 7 0 0 0 14 0"></path>
+                <path d="M12 18v3"></path>
+                <path d="M8 21h8"></path>
+              </svg>
+            </button>
+            <div class="assistant-meta">
+              <div class="assistant-title-row">
+                <h1 class="assistant-name">Quanta</h1>
+                <span id="micStatePill" class="mic-state-pill stopped">Mic Off</span>
+              </div>
+              <p id="statusText" class="status-text">Tap mic to speak (English, Telugu, Hindi). Stops automatically after each reply.</p>
+            </div>
+            <button id="openCampusMapBtn" class="btn-secondary map-trigger-btn" type="button" title="Open Full Campus Map">
+              Campus Map
+            </button>
+          </div>
+
+          <p id="transcriptBox" class="transcript-box" hidden></p>
+
+          <div class="quick-prompts">
+            <button class="prompt-chip" data-query="Where is the Principal?">Principal</button>
+            <button class="prompt-chip" data-query="Where is the Director?">Director</button>
+            <button class="prompt-chip" data-query="Where is the HOD?">HOD</button>
+            <button class="prompt-chip" data-query="Where is Dr. Suresh Babu?">Dr. Suresh (CSE)</button>
+            <button class="prompt-chip" data-query="Direct me">Direct me</button>
+          </div>
+        </div>
+
+        <!-- Active Result / Direct Banner -->
+        <div id="directBanner" class="direct-banner" hidden aria-live="polite"></div>
+        <div id="activeResult" class="active-result" aria-live="polite"></div>
+      </section>
+
+      <!-- Campus Navigator Map Popup Modal (Opened by Campus Map button OR Direct Me) -->
+      <div id="mapPanel" class="map-modal" hidden role="dialog" aria-modal="true" aria-label="AITAM Campus Navigator Map">
+        <div class="map-panel">
+          <div class="map-panel-header">
+            <span id="mapPanelTitle" class="map-panel-title">AITAM Campus Map</span>
+            <div class="map-panel-actions">
+              <a id="openFullMapLink" class="btn-secondary" href="map.html" target="_blank" rel="noopener">Open Full Map</a>
+              <button id="closeMapBtn" class="btn-secondary" type="button">Close Map</button>
+            </div>
+          </div>
+          <iframe id="mapFrame" class="map-frame" title="AITAM Campus Navigator"></iframe>
+        </div>
+      </div>
+
+      <!-- Right / Bottom Portal: All Faculty Under One Collapsible Portal -->
+      <section class="portal-col" aria-label="Faculty Directory Portal">
+        <div class="portal-card">
+          <button id="portalToggleBtn" class="portal-header" aria-expanded="false" aria-controls="facultyPortalBody">
+            <div>
+              <h2>Faculty Directory Portal</h2>
+              <span id="portalCount" class="portal-sub">18 members · Blocks A–H (Click to open &amp; select)</span>
+            </div>
+            <svg class="chevron-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M6 9l6 6 6-6"></path>
+            </svg>
+          </button>
+
+          <div id="facultyPortalBody" class="portal-body" hidden>
+            <div id="facultyGrid" class="faculty-grid"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Main Gate QR Code Section (Bottom) -->
+    <footer class="qr-footer" aria-label="Main Gate QR Code">
+      <div class="qr-card">
+        <div class="qr-info">
+          <h2>AITAM Main Gate QR</h2>
+          <p>Scan at the entrance to open Quanta.</p>
+          <div class="qr-actions">
+            <input id="qrUrlInput" type="url" class="qr-url-input" aria-label="QR target URL" />
+            <button id="downloadQrBtn" class="btn-secondary">Download QR</button>
+          </div>
+        </div>
+        <div id="qrCodeContainer" class="qr-box" aria-label="Scannable QR Code"></div>
+      </div>
+    </footer>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AITAM Tekkali Campus Navigator</title>
+<style>
+  :root {
+    --bg: #f6f7f5;
+    --surface: #ffffff;
+    --surface-muted: #eef0ec;
+    --text: #1e2423;
+    --text-muted: #5c6562;
+    --accent: #0f766e;
+    --accent-soft: #e6f4f1;
+    --border: #d7dcd6;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+  }
+  .app {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  header {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 12px 16px;
+    border-radius: var(--radius);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  header h1 { font-size: 1.05rem; font-weight: 700; }
+  .target-pill {
+    background: #fef3c7;
+    color: #92400e;
+    border: 1px solid #f59e0b;
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 0.78rem;
+    font-weight: 600;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 12px;
+  }
+  @media (max-width: 860px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .panel h2 { font-size: 0.9rem; font-weight: 700; color: #0f172a; }
+  label { font-size: 0.75rem; font-weight: 600; color: var(--text-muted); display: block; margin-bottom: 3px; }
+  select, input[type="text"] {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 0.85rem;
+    background: #fff;
+    color: var(--text);
+  }
+  select:disabled {
+    background: var(--surface-muted);
+    color: var(--text-muted);
+    cursor: not-allowed;
+  }
+  .stop-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .stop-tag {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #d97706;
+    color: #fff;
+    font-size: 0.72rem;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .btn {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    padding: 7px 11px;
+    border-radius: 8px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .btn:hover { background: var(--surface-muted); }
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+  .btn-primary:hover { opacity: 0.92; background: var(--accent); }
+  .btn-sm { padding: 5px 8px; font-size: 0.74rem; }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 6px; }
+
+  .stat-box {
+    background: var(--accent-soft);
+    border: 1px solid #99f6e4;
+    border-radius: 10px;
+    padding: 10px 12px;
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.82rem;
+  }
+  .stat-box strong { color: #0f766e; font-size: 0.98rem; }
+
+  .steps-list {
+    max-height: 200px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 0.8rem;
+  }
+  .step-item {
+    padding: 6px 8px;
+    border-radius: 8px;
+    background: var(--surface-muted);
+    border-left: 3px solid #cbd5e1;
+    cursor: pointer;
+  }
+  .step-item.active {
+    background: #fef3c7;
+    border-left-color: #d97706;
+    font-weight: 600;
+  }
+
+  .map-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px;
+    overflow: hidden;
+  }
+  svg#campusMap {
+    width: 100%;
+    height: auto;
+    display: block;
+    background: #f8fafc;
+    border-radius: 8px;
+  }
+  .block-rect { cursor: pointer; transition: filter 0.15s; }
+  .block-rect:hover { filter: brightness(1.08); }
+  @keyframes dash {
+    to { stroke-dashoffset: -28; }
+  }
+  .route-anim {
+    animation: dash 1s linear infinite;
+  }
+  @keyframes pulsePin {
+    0%, 100% { r: 10; opacity: 0.95; }
+    50% { r: 14; opacity: 0.55; }
+  }
+  .walker-pulse {
+    animation: pulsePin 1.4s ease-in-out infinite;
+  }
+  .progress-bar {
+    height: 7px;
+    background: #e2e8f0;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.25s;
+  }
+  .preset-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pill {
+    font-size: 0.72rem;
+    padding: 4px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: #fff;
+    cursor: pointer;
+  }
+  .pill:hover { background: var(--accent-soft); border-color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>AITAM Tekkali Campus Navigator</h1>
+  </header>
+
+  <div class="grid">
+    <!-- LEFT CONTROLS -->
+    <aside class="panel">
+      <h2>Route &amp; Multi-Stop Builder</h2>
+
+      <div id="lockedNotice" class="target-pill" hidden></div>
+
+      <div>
+        <label for="startSelect">Start Point (S) — Editable</label>
+        <select id="startSelect"></select>
+      </div>
+
+      <div id="stopsContainer" style="display:flex;flex-direction:column;gap:6px;"></div>
+
+      <button class="btn btn-sm" id="addStopBtn">+ Add Stop (Explore Along the Way)</button>
+
+      <div>
+        <label for="endSelect">Final Destination (D) — Editable</label>
+        <select id="endSelect"></select>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-primary" id="routeBtn">Show Route</button>
+        <button class="btn" id="swapBtn">⇄ Swap</button>
+        <button class="btn" id="allRoutesBtn">All from Gate</button>
+      </div>
+
+      <div class="preset-row">
+        <button class="pill" id="presetExplore">★ MAIN GATE → C BLOCK (EEE) → B BLOCK → G BLOCK (LIBRARY)</button>
+        <button class="pill" id="presetTemple">MAIN GATE → VINAYAKA TEMPLE</button>
+        <button class="pill" id="presetH">MAIN GATE → H BLOCK (BS &amp; H)</button>
+      </div>
+
+      <div class="stat-box">
+        <div><span>Total Distance</span><br><strong id="distVal">0 m</strong></div>
+        <div style="text-align:right;"><span>Est. Walk</span><br><strong id="timeVal">0 sec</strong></div>
+      </div>
+
+      <div>
+        <label>Step-by-Step Offline Walk</label>
+        <div class="progress-bar" style="margin-bottom:6px;"><div class="progress-fill" id="progressFill"></div></div>
+        <div class="btn-row">
+          <button class="btn btn-sm" id="prevStepBtn">← Prev</button>
+          <button class="btn btn-sm btn-primary" id="playWalkBtn">▶ Auto-Walk</button>
+          <button class="btn btn-sm" id="nextStepBtn">Next →</button>
+          <button class="btn btn-sm" id="speakBtn">🔊 Read Aloud</button>
+        </div>
+      </div>
+
+      <div class="steps-list" id="stepsList"></div>
+    </aside>
+
+    <!-- RIGHT 2D SVG MAP -->
+    <section class="map-wrap">
+      <svg id="campusMap" viewBox="0 0 1000 720" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <pattern id="grass" width="16" height="16" patternUnits="userSpaceOnUse">
+            <rect width="16" height="16" fill="#dcfce7"/>
+            <circle cx="4" cy="4" r="1" fill="#bbf7d0"/>
+            <circle cx="12" cy="12" r="1" fill="#bbf7d0"/>
+          </pattern>
+        </defs>
+
+        <!-- Roads -->
+        <g stroke="#cbd5e1" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" fill="none">
+          <path d="M 495 75 L 495 190"/>
+          <path d="M 495 120 L 420 120"/>
+          <rect x="210" y="190" width="350" height="215" rx="6"/>
+          <path d="M 210 190 L 145 145"/>
+          <path d="M 210 405 L 110 405"/>
+          <path d="M 560 300 L 680 300"/>
+          <path d="M 680 215 L 835 215"/>
+          <path d="M 835 215 L 835 162"/>
+          <path d="M 680 215 L 680 405"/>
+          <path d="M 835 215 L 835 405"/>
+          <path d="M 560 405 L 855 405"/>
+          <path d="M 835 285 L 880 285"/>
+          <path d="M 855 405 L 855 449 L 870 449"/>
+          <path d="M 855 449 L 855 568 L 870 568"/>
+          <path d="M 560 405 L 560 560 L 660 560"/>
+          <path d="M 560 560 L 440 560"/>
+        </g>
+
+        <!-- Dashed Centerlines -->
+        <g stroke="#f8fafc" stroke-width="2" stroke-dasharray="6,6" fill="none">
+          <path d="M 495 75 L 495 190"/>
+          <path d="M 495 120 L 420 120"/>
+          <rect x="210" y="190" width="350" height="215" rx="6"/>
+          <path d="M 210 190 L 145 145"/>
+          <path d="M 210 405 L 110 405"/>
+          <path d="M 560 300 L 680 300"/>
+          <path d="M 680 215 L 835 215"/>
+          <path d="M 835 215 L 835 162"/>
+          <path d="M 680 215 L 680 405"/>
+          <path d="M 835 215 L 835 405"/>
+          <path d="M 560 405 L 855 405"/>
+          <path d="M 560 405 L 560 560 L 660 560"/>
+          <path d="M 560 560 L 440 560"/>
+        </g>
+
+        <!-- Road Labels -->
+        <g font-size="8.5" font-weight="700" fill="#475569" text-anchor="middle">
+          <text x="530" y="150">Entry Rd</text>
+          <text x="620" y="290">CSE-IT Middle Rd</text>
+          <text x="757" y="206">Upper Connector Rd</text>
+          <text x="625" y="423">Lower East Rd</text>
+          <text x="598" y="510">South Branch</text>
+        </g>
+
+        <!-- Open Grass Gap between A-Block and H-Block -->
+        <rect x="305" y="465" width="120" height="45" rx="4" fill="#dcfce7" stroke="#86efac" stroke-dasharray="4,3"/>
+        <text x="365" y="491" text-anchor="middle" font-size="8" font-weight="700" fill="#166534">Open Gap (No Road)</text>
+
+        <!-- Central Ground -->
+        <rect x="220" y="200" width="330" height="195" rx="8" fill="url(#grass)" stroke="#86efac" stroke-width="2"/>
+        <text x="385" y="302" text-anchor="middle" font-size="18" font-weight="800" fill="#166534" letter-spacing="2">GROUND</text>
+
+        <!-- Dynamic Route Layer -->
+        <g id="allRoutesLayer"></g>
+        <g id="activeRouteLayer"></g>
+
+        <!-- Building Blocks Layer -->
+        <g id="blocksLayer"></g>
+
+        <!-- Waypoint & Walker Layer -->
+        <g id="markerLayer"></g>
+
+        <!-- Calibrated Scale Bar (10 px = 1 m) -->
+        <g transform="translate(26, 672)">
+          <rect width="142" height="30" rx="6" fill="#ffffff" stroke="#cbd5e1"/>
+          <line x1="16" y1="16" x2="116" y2="16" stroke="#0f172a" stroke-width="2.5"/>
+          <line x1="16" y1="12" x2="16" y2="20" stroke="#0f172a" stroke-width="2"/>
+          <line x1="66" y1="13" x2="66" y2="19" stroke="#0f172a" stroke-width="2"/>
+          <line x1="116" y1="12" x2="116" y2="20" stroke="#0f172a" stroke-width="2"/>
+          <text x="16" y="10" font-size="7.5" font-weight="700" fill="#334155" text-anchor="middle">0</text>
+          <text x="66" y="10" font-size="7.5" font-weight="700" fill="#334155" text-anchor="middle">5m</text>
+          <text x="116" y="10" font-size="7.5" font-weight="700" fill="#334155" text-anchor="middle">10m</text>
+          <text x="16" y="27" font-size="7" fill="#64748b">Scale: 10 px ≈ 1 m</text>
+        </g>
+      </svg>
+    </section>
+  </div>
+</div>
+
+<script>
+// 1. CAMPUS BLOCKS (18 Locations — ALL CAPS branch names)
+const BLOCKS = [
+  { id: 'main_gate',       name: 'MAIN GATE',                        node: 'gate',     x: 430, y: 38,  w: 130, h: 38, color: '#1e293b' },
+  { id: 'vinayaka_temple', name: 'VINAYAKA TEMPLE',                  node: 'temple',   x: 325, y: 98,  w: 102, h: 40, color: '#d97706' },
+  { id: 'eee_block',       name: 'C BLOCK (EEE)',                    node: 'eee',      x: 295, y: 142, w: 96,  h: 40, color: '#ea580c' },
+  { id: 'cricket_ground',  name: 'CRICKET GROUND',                   node: 'cricket',  x: 755, y: 72,  w: 190, h: 90, color: '#16a34a' },
+  { id: 'food_court',      name: 'FOOD COURT',                       node: 'food',     x: 45,  y: 112, w: 100, h: 58, color: '#ca8a04' },
+  { id: 'b_block',         name: 'B BLOCK (CSM, CSC, CSD)',          node: 'bblock',   x: 102, y: 226, w: 102, h: 50, color: '#4f46e5' },
+  { id: 'library',         name: 'G BLOCK (LIBRARY)',                node: 'lib',      x: 98,  y: 318, w: 104, h: 48, color: '#0f766e' },
+  { id: 'e_block',         name: 'F BLOCK (POLY)',                   node: 'eblock',   x: 24,  y: 392, w: 86,  h: 82, color: '#0284c7' },
+  { id: 'ground',          name: 'CENTRAL GROUND',                   node: 'g_sw',     x: 315, y: 270, w: 140, h: 50, color: 'transparent', hiddenRect: true },
+  { id: 'a_block',         name: 'A BLOCK (ECE & ADMINISTRATIVE)',   node: 'ablock',   x: 295, y: 416, w: 136, h: 48, color: '#1d4ed8' },
+  { id: 'h_block',         name: 'H BLOCK (BS & H)',                 node: 'hblock',   x: 295, y: 518, w: 145, h: 58, color: '#7c3aed' },
+  { id: 'amphitheatre',    name: 'AMPHITHEATRE',                     node: 'amphi',    x: 660, y: 528, w: 120, h: 52, color: '#be123c' },
+  { id: 'cse_block',       name: 'D BLOCK (CSE)',                    node: 'cse',      x: 572, y: 226, w: 96,  h: 46, color: '#4f46e5' },
+  { id: 'it_workshop',     name: 'IT WORKSHOP',                      node: 'it',       x: 572, y: 322, w: 96,  h: 46, color: '#6366f1' },
+  { id: 'mech_civil',      name: 'E BLOCK (MECH & CIVIL)',           node: 'mech',     x: 694, y: 245, w: 132, h: 54, color: '#475569' },
+  { id: 'girls_hostel',    name: 'GIRLS HOSTEL',                     node: 'gh',       x: 880, y: 242, w: 96,  h: 80, color: '#db2777' },
+  { id: 'canteen',         name: 'CANTEEN',                          node: 'canteen',  x: 870, y: 425, w: 108, h: 46, color: '#d97706' },
+  { id: 'boys_hostel',     name: 'BOYS HOSTEL',                      node: 'bh',       x: 870, y: 532, w: 112, h: 68, color: '#0d9488' }
+];
+
+// 2. ROAD GRAPH NODES (x, y coordinates on SVG)
+const NODES = {
+  gate:     { x: 495, y: 75,  label: 'MAIN GATE' },
+  entry_j:  { x: 495, y: 120, label: 'Entry Rd Junction' },
+  temple:   { x: 420, y: 120, label: 'VINAYAKA TEMPLE' },
+  g_n:      { x: 495, y: 190, label: 'North Ground Loop' },
+  eee:      { x: 340, y: 190, label: 'C BLOCK (EEE)' },
+  g_nw:     { x: 210, y: 190, label: 'NW Ground Corner' },
+  food:     { x: 145, y: 145, label: 'FOOD COURT' },
+  bblock:   { x: 210, y: 254, label: 'B BLOCK (CSM, CSC, CSD)' },
+  lib:      { x: 210, y: 344, label: 'G BLOCK (LIBRARY)' },
+  g_sw:     { x: 210, y: 405, label: 'SW Ground Corner' },
+  eblock:   { x: 110, y: 405, label: 'F BLOCK (POLY)' },
+  ablock:   { x: 363, y: 405, label: 'A BLOCK (ECE & ADMINISTRATIVE)' },
+  g_se:     { x: 560, y: 405, label: 'Lower East Rd Junction' },
+  it:       { x: 560, y: 344, label: 'IT WORKSHOP' },
+  mid_w:    { x: 560, y: 300, label: 'CSE-IT Middle Rd (West)' },
+  cse:      { x: 560, y: 248, label: 'D BLOCK (CSE)' },
+  g_ne:     { x: 560, y: 190, label: 'NE Ground Corner' },
+  mid_e:    { x: 680, y: 300, label: 'CSE-IT Middle Rd (East)' },
+  up_w:     { x: 680, y: 215, label: 'Upper Connector Rd (West)' },
+  mech:     { x: 758, y: 215, label: 'E BLOCK (MECH & CIVIL)' },
+  up_e:     { x: 835, y: 215, label: 'Upper Connector Rd (East)' },
+  cricket:  { x: 835, y: 162, label: 'CRICKET GROUND' },
+  low_mw:   { x: 680, y: 405, label: 'Mech West Rd Junction' },
+  low_me:   { x: 835, y: 405, label: 'Mech East Rd Junction' },
+  gh_j:     { x: 835, y: 285, label: 'Girls Hostel Turn' },
+  gh:       { x: 880, y: 285, label: 'GIRLS HOSTEL' },
+  east_j:   { x: 855, y: 405, label: 'East Extension Junction' },
+  cant_j:   { x: 855, y: 449, label: 'Canteen Turn' },
+  canteen:  { x: 870, y: 449, label: 'CANTEEN' },
+  bh_j:     { x: 855, y: 568, label: 'Boys Hostel Turn' },
+  bh:       { x: 870, y: 568, label: 'BOYS HOSTEL' },
+  h_j:      { x: 560, y: 560, label: 'South Branch Junction' },
+  hblock:   { x: 440, y: 560, label: 'H BLOCK (BS & H)' },
+  amphi:    { x: 660, y: 560, label: 'AMPHITHEATRE' }
+};
+
+// 3. ROAD EDGES (auto-calibrated: ~10 px = 1 m)
+const RAW_EDGES = [
+  ['gate', 'entry_j', 'Entry Rd'],
+  ['entry_j', 'temple', 'Temple Path'],
+  ['entry_j', 'g_n', 'Entry Rd'],
+  ['g_n', 'eee', 'North Ground Loop'],
+  ['eee', 'g_nw', 'North Ground Loop'],
+  ['g_nw', 'food', 'Food Court Path'],
+  ['g_nw', 'bblock', 'West Ground Loop'],
+  ['bblock', 'lib', 'West Ground Loop'],
+  ['lib', 'g_sw', 'West Ground Loop'],
+  ['g_sw', 'eblock', 'West Extension Rd'],
+  ['g_sw', 'ablock', 'South Ground Loop'],
+  ['ablock', 'g_se', 'Lower East Rd'],
+  ['g_se', 'it', 'East Ground Rd'],
+  ['it', 'mid_w', 'East Ground Rd'],
+  ['mid_w', 'cse', 'East Ground Rd'],
+  ['cse', 'g_ne', 'East Ground Rd'],
+  ['g_ne', 'g_n', 'North Ground Loop'],
+  ['mid_w', 'mid_e', 'CSE-IT Middle Rd'],
+  ['mid_e', 'up_w', 'Mech West Rd'],
+  ['mid_e', 'low_mw', 'Mech West Rd'],
+  ['up_w', 'mech', 'Upper Connector Rd'],
+  ['mech', 'up_e', 'Upper Connector Rd'],
+  ['up_e', 'cricket', 'Cricket Ground Path'],
+  ['up_e', 'gh_j', 'Mech East Rd'],
+  ['gh_j', 'gh', 'Girls Hostel Path'],
+  ['gh_j', 'low_me', 'Mech East Rd'],
+  ['g_se', 'low_mw', 'Lower East Rd'],
+  ['low_mw', 'low_me', 'Lower East Rd'],
+  ['low_me', 'east_j', 'East Extension Rd'],
+  ['east_j', 'cant_j', 'East Extension Rd'],
+  ['cant_j', 'canteen', 'Canteen Path'],
+  ['cant_j', 'bh_j', 'East Extension Rd'],
+  ['bh_j', 'bh', 'Boys Hostel Path'],
+  ['g_se', 'h_j', 'South Branch Rd'],
+  ['h_j', 'hblock', 'H-Block Access Rd'],
+  ['h_j', 'amphi', 'Amphitheatre Rd']
+];
+
+const ADJ = {};
+Object.keys(NODES).forEach(k => (ADJ[k] = []));
+RAW_EDGES.forEach(([a, b, road]) => {
+  const dx = NODES[b].x - NODES[a].x;
+  const dy = NODES[b].y - NODES[a].y;
+  const meters = Math.max(1, Math.round(Math.hypot(dx, dy) / 10));
+  ADJ[a].push({ to: b, w: meters, road });
+  ADJ[b].push({ to: a, w: meters, road });
+});
+
+function dijkstra(start, end) {
+  const dist = {}, prev = {}, roadUsed = {};
+  const q = new Set(Object.keys(NODES));
+  q.forEach(k => (dist[k] = Infinity));
+  dist[start] = 0;
+
+  while (q.size) {
+    let u = null;
+    q.forEach(k => { if (u === null || dist[k] < dist[u]) u = k; });
+    if (u === end || dist[u] === Infinity) break;
+    q.delete(u);
+    for (const edge of ADJ[u]) {
+      const alt = dist[u] + edge.w;
+      if (alt < dist[edge.to]) {
+        dist[edge.to] = alt;
+        prev[edge.to] = u;
+        roadUsed[edge.to] = edge.road;
+      }
+    }
+  }
+  const path = [];
+  let cur = end;
+  while (cur) {
+    path.unshift({ node: cur, road: roadUsed[cur] || null });
+    cur = prev[cur];
+  }
+  return { path, meters: dist[end] === Infinity ? 0 : dist[end] };
+}
+
+// STATE
+let stops = [];
+let currentSteps = [];
+let activeStepIdx = 0;
+let walkTimer = null;
+let isDestinationLocked = false;
+
+const startSelect = document.getElementById('startSelect');
+const endSelect = document.getElementById('endSelect');
+const stopsContainer = document.getElementById('stopsContainer');
+const blocksLayer = document.getElementById('blocksLayer');
+const allRoutesLayer = document.getElementById('allRoutesLayer');
+const activeRouteLayer = document.getElementById('activeRouteLayer');
+const markerLayer = document.getElementById('markerLayer');
+const stepsList = document.getElementById('stepsList');
+const distVal = document.getElementById('distVal');
+const timeVal = document.getElementById('timeVal');
+const progressFill = document.getElementById('progressFill');
+const lockedNotice = document.getElementById('lockedNotice');
+const swapBtn = document.getElementById('swapBtn');
+
+// POPULATE DROPDOWNS & SVG BLOCKS
+function initUI() {
+  startSelect.add(new Option('-- Select Start Point --', ''));
+  endSelect.add(new Option('-- Select Destination --', ''));
+
+  BLOCKS.forEach(b => {
+    startSelect.add(new Option(b.name, b.id));
+    endSelect.add(new Option(b.name, b.id));
+
+    if (!b.hiddenRect) {
+      const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      g.classList.add('block-rect');
+      const parts = b.name.includes('(') ? [b.name.split('(')[0].trim(), '(' + b.name.split('(')[1]] : [b.name];
+      const textHtml = parts.length === 2
+        ? `<text x="${b.x + b.w / 2}" y="${b.y + b.h / 2 - 2}" text-anchor="middle" font-size="8.5" font-weight="800" fill="#fff">${parts[0]}</text>
+           <text x="${b.x + b.w / 2}" y="${b.y + b.h / 2 + 9}" text-anchor="middle" font-size="6.8" font-weight="700" fill="#e2e8f0">${parts[1]}</text>`
+        : `<text x="${b.x + b.w / 2}" y="${b.y + b.h / 2 + 4}" text-anchor="middle" font-size="9" font-weight="800" fill="#fff">${b.name}</text>`;
+      g.innerHTML = `
+        <rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="8" fill="${b.color}" stroke="#0f172a" stroke-opacity="0.25" stroke-width="1.5"/>
+        ${textHtml}
+      `;
+      g.addEventListener('click', () => {
+        if (isDestinationLocked) return;
+        endSelect.value = b.id;
+        computeMultiStopRoute();
+      });
+      blocksLayer.appendChild(g);
+    }
+  });
+
+  // Read URL Params: lock=1 locks Destination (D) for Direct Me mode; otherwise both are unlocked & unselected by default
+  const p = new URLSearchParams(window.location.search);
+  startSelect.value = BLOCKS.some(b => b.id === p.get('from')) ? p.get('from') : '';
+  endSelect.value = BLOCKS.some(b => b.id === p.get('to')) ? p.get('to') : '';
+  if (p.get('stops')) {
+    stops = p.get('stops').split(',').filter(id => BLOCKS.some(b => b.id === id));
+  }
+
+  if (p.get('lock') === '1' && p.get('to')) {
+    isDestinationLocked = true;
+    endSelect.disabled = true;
+    swapBtn.disabled = true;
+    const targetName = p.get('person') || blockById(endSelect.value).name;
+    const cabin = p.get('cabin') ? ` (${p.get('cabin')})` : '';
+    lockedNotice.hidden = false;
+    lockedNotice.textContent = `Destination locked to ${targetName}${cabin}. You can still edit Start Point (S).`;
+  }
+
+  renderStopsUI();
+  computeMultiStopRoute();
+}
+
+function renderStopsUI() {
+  stopsContainer.innerHTML = '';
+  stops.forEach((stopId, idx) => {
+    const row = document.createElement('div');
+    row.className = 'stop-row';
+    const tag = document.createElement('span');
+    tag.className = 'stop-tag';
+    tag.textContent = idx + 1;
+    const sel = document.createElement('select');
+    sel.add(new Option('-- Select Stop --', ''));
+    BLOCKS.forEach(b => sel.add(new Option(b.name, b.id)));
+    sel.value = stopId || '';
+    sel.addEventListener('change', () => {
+      stops[idx] = sel.value;
+      computeMultiStopRoute();
+    });
+    const del = document.createElement('button');
+    del.className = 'btn btn-sm';
+    del.textContent = '×';
+    del.addEventListener('click', () => {
+      stops.splice(idx, 1);
+      renderStopsUI();
+      computeMultiStopRoute();
+    });
+    row.append(tag, sel, del);
+    stopsContainer.appendChild(row);
+  });
+}
+
+function blockById(id) {
+  return BLOCKS.find(b => b.id === id) || BLOCKS[0];
+}
+
+function computeMultiStopRoute() {
+  stopAutoWalk();
+  allRoutesLayer.innerHTML = '';
+  activeRouteLayer.innerHTML = '';
+  markerLayer.innerHTML = '';
+
+  if (!startSelect.value || !endSelect.value) {
+    distVal.textContent = '0 m';
+    timeVal.textContent = '0 sec';
+    currentSteps = [];
+    activeStepIdx = 0;
+    progressFill.style.width = '0%';
+    stepsList.innerHTML = '<div class="step-item">Select Start Point and Destination to view route.</div>';
+    return;
+  }
+
+  const validStops = stops.filter(id => BLOCKS.some(b => b.id === id));
+  const chainIds = [startSelect.value, ...validStops, endSelect.value];
+  const fullNodes = [];
+  let totalMeters = 0;
+
+  for (let i = 0; i < chainIds.length - 1; i++) {
+    const bA = blockById(chainIds[i]);
+    const bB = blockById(chainIds[i + 1]);
+    const res = dijkstra(bA.node, bB.node);
+    totalMeters += res.meters;
+    res.path.forEach((pt, idx) => {
+      if (i > 0 && idx === 0) return;
+      fullNodes.push(pt);
+    });
+  }
+
+  const ptsStr = fullNodes.map(p => `${NODES[p.node].x},${NODES[p.node].y}`).join(' ');
+  const line = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+  line.setAttribute('points', ptsStr);
+  line.setAttribute('fill', 'none');
+  line.setAttribute('stroke', '#e11d48');
+  line.setAttribute('stroke-width', '5');
+  line.setAttribute('stroke-dasharray', '9,6');
+  line.setAttribute('stroke-linecap', 'round');
+  line.setAttribute('stroke-linejoin', 'round');
+  line.classList.add('route-anim');
+  activeRouteLayer.appendChild(line);
+
+  chainIds.forEach((id, i) => {
+    const n = NODES[blockById(id).node];
+    const lbl = i === 0 ? 'S' : i === chainIds.length - 1 ? 'D' : String(i);
+    const fill = i === 0 ? '#0f766e' : i === chainIds.length - 1 ? '#e11d48' : '#d97706';
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    g.innerHTML = `<circle cx="${n.x}" cy="${n.y}" r="11" fill="${fill}" stroke="#fff" stroke-width="2"/><text x="${n.x}" y="${n.y + 4}" text-anchor="middle" font-size="10" font-weight="800" fill="#fff">${lbl}</text>`;
+    markerLayer.appendChild(g);
+  });
+
+  distVal.textContent = `${totalMeters} m`;
+  const secs = Math.round(totalMeters / 1.25);
+  timeVal.textContent = secs < 60 ? `~${secs} sec` : `~${Math.round(secs / 60)} min`;
+
+  currentSteps = fullNodes;
+  activeStepIdx = 0;
+  renderSteps();
+}
+
+function renderSteps() {
+  stepsList.innerHTML = '';
+  currentSteps.forEach((pt, idx) => {
+    const div = document.createElement('div');
+    div.className = 'step-item' + (idx === activeStepIdx ? ' active' : '');
+    const n = NODES[pt.node];
+    div.textContent = idx === 0
+      ? `Start at ${n.label}`
+      : `${idx}. Follow ${pt.road || 'path'} → ${n.label}`;
+    div.addEventListener('click', () => {
+      activeStepIdx = idx;
+      renderSteps();
+    });
+    stepsList.appendChild(div);
+  });
+
+  const old = document.getElementById('walkerPin');
+  if (old) old.remove();
+  if (currentSteps[activeStepIdx]) {
+    const n = NODES[currentSteps[activeStepIdx].node];
+    const pin = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    pin.id = 'walkerPin';
+    pin.setAttribute('cx', n.x);
+    pin.setAttribute('cy', n.y);
+    pin.setAttribute('r', '10');
+    pin.setAttribute('fill', '#2563eb');
+    pin.setAttribute('stroke', '#fff');
+    pin.setAttribute('stroke-width', '2.5');
+    pin.classList.add('walker-pulse');
+    markerLayer.appendChild(pin);
+  }
+  const pct = currentSteps.length > 1 ? Math.round((activeStepIdx / (currentSteps.length - 1)) * 100) : 100;
+  progressFill.style.width = pct + '%';
+}
+
+function showAllFromGate() {
+  stopAutoWalk();
+  activeRouteLayer.innerHTML = '';
+  markerLayer.innerHTML = '';
+  allRoutesLayer.innerHTML = '';
+  const colors = ['#0f766e','#2563eb','#d97706','#db2777','#7c3aed','#ea580c','#0284c7'];
+  BLOCKS.forEach((b, i) => {
+    if (b.id === 'main_gate') return;
+    const res = dijkstra('gate', b.node);
+    const pts = res.path.map(p => `${NODES[p.node].x},${NODES[p.node].y}`).join(' ');
+    const line = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+    line.setAttribute('points', pts);
+    line.setAttribute('fill', 'none');
+    line.setAttribute('stroke', colors[i % colors.length]);
+    line.setAttribute('stroke-width', '2.5');
+    line.setAttribute('stroke-opacity', '0.6');
+    allRoutesLayer.appendChild(line);
+  });
+}
+
+function stopAutoWalk() {
+  if (walkTimer) { clearInterval(walkTimer); walkTimer = null; }
+  document.getElementById('playWalkBtn').textContent = '▶ Auto-Walk';
+}
+
+// BUTTON EVENTS
+document.getElementById('addStopBtn').addEventListener('click', () => {
+  stops.push('');
+  renderStopsUI();
+  computeMultiStopRoute();
+});
+document.getElementById('routeBtn').addEventListener('click', computeMultiStopRoute);
+swapBtn.addEventListener('click', () => {
+  if (isDestinationLocked) return;
+  const t = startSelect.value;
+  startSelect.value = endSelect.value;
+  endSelect.value = t;
+  stops.reverse();
+  renderStopsUI();
+  computeMultiStopRoute();
+});
+document.getElementById('allRoutesBtn').addEventListener('click', showAllFromGate);
+document.getElementById('presetExplore').addEventListener('click', () => {
+  startSelect.value = 'main_gate';
+  stops = ['eee_block', 'b_block'];
+  if (!isDestinationLocked) endSelect.value = 'library';
+  renderStopsUI();
+  computeMultiStopRoute();
+});
+document.getElementById('presetTemple').addEventListener('click', () => {
+  startSelect.value = 'main_gate';
+  stops = [];
+  if (!isDestinationLocked) endSelect.value = 'vinayaka_temple';
+  renderStopsUI();
+  computeMultiStopRoute();
+});
+document.getElementById('presetH').addEventListener('click', () => {
+  startSelect.value = 'main_gate';
+  stops = [];
+  if (!isDestinationLocked) endSelect.value = 'h_block';
+  renderStopsUI();
+  computeMultiStopRoute();
+});
+document.getElementById('prevStepBtn').addEventListener('click', () => {
+  if (activeStepIdx > 0) { activeStepIdx--; renderSteps(); }
+});
+document.getElementById('nextStepBtn').addEventListener('click', () => {
+  if (activeStepIdx < currentSteps.length - 1) { activeStepIdx++; renderSteps(); }
+});
+document.getElementById('playWalkBtn').addEventListener('click', () => {
+  if (walkTimer) { stopAutoWalk(); return; }
+  if (activeStepIdx >= currentSteps.length - 1) activeStepIdx = 0;
+  document.getElementById('playWalkBtn').textContent = '⏸ Pause';
+  walkTimer = setInterval(() => {
+    if (activeStepIdx < currentSteps.length - 1) {
+      activeStepIdx++;
+      renderSteps();
+    } else {
+      stopAutoWalk();
+    }
+  }, 950);
+});
+document.getElementById('speakBtn').addEventListener('click', () => {
+  if (!('speechSynthesis' in window) || !currentSteps.length) return;
+  window.speechSynthesis.cancel();
+  const txt = currentSteps.map((pt, i) => i === 0
+    ? `Start at ${NODES[pt.node].label}.`
+    : `Follow ${pt.road || 'path'} to ${NODES[pt.node].label}.`
+  ).join(' ');
+  const u = new SpeechSynthesisUtterance(txt);
+  u.lang = 'en-IN';
+  window.speechSynthesis.speak(u);
+});
+
+startSelect.addEventListener('change', computeMultiStopRoute);
+endSelect.addEventListener('change', computeMultiStopRoute);
+
+initUI();
+</script>
+</body>
+</html>
