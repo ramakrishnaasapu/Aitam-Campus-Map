@@ -49,17 +49,15 @@ body {
 .brand {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 14px;
+  flex-wrap: wrap;
 }
 
-.brand-badge {
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-weight: 600;
-  font-size: 0.88rem;
-  letter-spacing: 0.04em;
-  padding: 5px 12px;
-  border-radius: 999px;
+.brand-logo {
+  height: 52px;
+  width: auto;
+  object-fit: contain;
+  display: block;
 }
 
 .brand-sub {
